@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Workout Timer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0f17" />
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --fg: #ffffff;
+      --muted: #a5b4fc;
+      --card: #111827;
+      --accent: #10b981;
+      --btn: #1f2937;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .app {
+      width: 100%;
+      max-width: 520px;
+      background: linear-gradient(180deg, rgba(17,24,39,0.7), rgba(17,24,39,0.4));
+      border: 1px solid #111827;
+      border-radius: 20px;
+      padding: 22px;
+      position: relative;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: 0.3px; }
+    #gearBtn {
+      position: absolute; top: 14px; right: 14px;
+      background: transparent; border: none; color: var(--fg);
+      padding: 8px; border-radius: 10px;
+    }
+    #gearBtn:active { transform: scale(0.98); }
+    #roundInfo { margin: 6px 0 14px; color: var(--muted); }
+    #timer { font-size: 66px; font-weight: 800; letter-spacing: 2px; margin: 6px 0 8px; text-align: center; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+    button {
+      font-size: 16px; padding: 12px 18px; border: none; border-radius: 12px; font-weight: 700;
+      background: #1f2937; color: #fff;
+    }
+    #startBtn { background: #10b981; }
+    #pauseBtn { background: #f59e0b; }
+    #nextBtn  { background: #3b82f6; }
+    #skipBtn  { background: #f43f5e; }
+    #resetBtn { background: #ef4444; }
+    #testSoundBtn { background: #8b5cf6; }
+
+    /* Settings modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+      display: none; align-items: center; justify-content: center; z-index: 999;
+    }
+    .modal {
+      width: 92vw; max-width: 560px; max-height: 86vh; overflow: auto;
+      background: #0f172a; color: var(--fg);
+      border: 1px solid #1f2937; border-radius: 16px; padding: 18px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    }
+    .modal h2 { margin: 0 0 12px; font-size: 20px; }
+    .round-row {
+      display: grid; grid-template-columns: 1fr 110px 44px; gap: 8px; align-items: center; margin-bottom: 8px;
+      background: #111827; padding: 8px; border-radius: 10px; border: 1px solid #1f2937;
+    }
+    .round-row span { color: #cbd5e1; }
+    .round-row input {
+      width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #334155; background: #0b1220; color: var(--fg);
+      font-size: 16px; text-align: right;
+    }
+    .row-del { background: #374151; border: none; border-radius: 10px; height: 42px; }
+    .modal footer {
+      display: flex; gap: 8px; justify-content: space-between; margin-top: 12px;
+    }
+    .ghost { background: #374151; }
+    .accent { background: #10b981; }
+    .muted { background: #3b82f6; }
+    .note { color: #94a3b8; font-size: 13px; margin: 6px 0 10px; }
+
+    .small {
+      font-size: 12px; opacity: 0.8;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <button id="gearBtn" aria-label="Settings" title="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" stroke="currentColor" stroke-width="1.6"/>
+        <path d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2 8.5 8.5 0 0 1-2 .6 1 1 0 0 0-.8.9V21a2 2 0 1 1-4 0v-.1a1 1 0 0 0-.8-.9 8.5 8.5 0 0 1-2-.6 1 1 0 0 0-1.1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1 8.5 8.5 0 0 1-.6-2 1 1 0 0 0-.9-.8H3a2 2 0 1 1 0-4h.1a1 1 0 0 0 .9-.8 8.5 8.5 0 0 1 .6-2 1 1 0 0 0-.2-1.1l-.1-.1A2 2 0 1 1 7.1 3.2l.1.1a1 1 0 0 0 1.1.2 8.5 8.5 0 0 1 2-.6 1 1 0 0 0 .8-.9V3a2 2 0 1 1 4 0v.1a1 1 0 0 0 .8.9 8.5 8.5 0 0 1 2 .6 1 1 0 0 0 1.1-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1 8.5 8.5 0 0 1 .6 2 1 1 0 0 0 .9.8H21a2 2 0 1 1 0 4h-.1a1 1 0 0 0-.9.8 8.5 8.5 0 0 1-.6 2Z" stroke="currentColor" stroke-width="1.6"/>
+      </svg>
+    </button>
+
+    <h1>Workout Timer</h1>
+    <div id="roundInfo">Round 0 / 26</div>
+    <div id="timer">00:00</div>
+
+    <div class="buttons">
+      <button id="startBtn">Start</button>
+      <button id="pauseBtn" style="display:none">Pause</button>
+      <button id="nextBtn" style="display:none">Next</button>
+      <button id="skipBtn" style="display:none">Skip</button>
+      <button id="resetBtn">Reset</button>
+      <button id="testSoundBtn">Test Sound</button>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <h2 id="settingsTitle">Edit Rounds (seconds)</h2>
+      <div id="roundsEditor"></div>
+      <div class="note small">Tip: Tap a number to edit. Add or delete rounds as needed.</div>
+      <footer>
+        <button id="addRoundBtn" class="ghost">➕ Add round</button>
+        <div>
+          <button id="cancelSettingsBtn" class="ghost">Cancel</button>
+          <button id="saveSettingsBtn" class="accent">Save</button>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    // ====== Storage keys & defaults ======
+    const LS_KEY = "wt_rounds";
+    const defaultRounds = Array(18).fill(90).concat(Array(8).fill(60));
+
+    function loadRoundsFromStorage() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return [...defaultRounds];
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr) || arr.length === 0) return [...defaultRounds];
+        return arr.map(x => Math.max(1, parseInt(x || 0, 10) || 0));
+      } catch (e) {
+        return [...defaultRounds];
+      }
+    }
+    function saveRoundsToStorage(arr) {
+      localStorage.setItem(LS_KEY, JSON.stringify(arr));
+    }
+
+    // ====== Timer State ======
+    let rounds = loadRoundsFromStorage();
+    let index = 0, remaining = 0, interval = null, paused = false;
+
+    // ====== DOM ======
+    const timerEl = document.getElementById("timer");
+    const roundInfo = document.getElementById("roundInfo");
+    const startBtn = document.getElementById("startBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const pauseBtn = document.getElementById("pauseBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const skipBtn = document.getElementById("skipBtn");
+    const testSoundBtn = document.getElementById("testSoundBtn");
+    const gearBtn = document.getElementById("gearBtn");
+
+    // Settings modal elements
+    const settingsBackdrop = document.getElementById("settingsBackdrop");
+    const roundsEditor = document.getElementById("roundsEditor");
+    const addRoundBtn = document.getElementById("addRoundBtn");
+    const saveSettingsBtn = document.getElementById("saveSettingsBtn");
+    const cancelSettingsBtn = document.getElementById("cancelSettingsBtn");
+
+    // ====== AUDIO ======
+    let _ctx = null;
+    function getAudioCtx() {
+      if (!_ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        _ctx = new AC();
+      }
+      return _ctx;
+    }
+    async function unlockAudio() {
+      const ctx = getAudioCtx();
+      if (ctx && ctx.state === "suspended") await ctx.resume();
+    }
+    // Louder, bell-like chime
+    function playChime() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const freqs = [523.25, 659.25, 783.99]; // C5–E5–G5
+      freqs.forEach((f, i) => {
+        const startAt = now + i * 0.25;
+        const osc1 = ctx.createOscillator(), gain1 = ctx.createGain();
+        osc1.type = "sine"; osc1.frequency.value = f;
+        osc1.connect(gain1); gain1.connect(ctx.destination);
+        const osc2 = ctx.createOscillator(), gain2 = ctx.createGain();
+        osc2.type = "triangle"; osc2.frequency.value = f * 2;
+        osc2.connect(gain2); gain2.connect(ctx.destination);
+        [gain1, gain2].forEach(g => {
+          g.gain.setValueAtTime(0.0001, startAt);
+          g.gain.exponentialRampToValueAtTime(0.4, startAt + 0.03);
+          g.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.6);
+        });
+        osc1.start(startAt); osc1.stop(startAt + 0.7);
+        osc2.start(startAt); osc2.stop(startAt + 0.7);
+      });
+      if (navigator.vibrate) navigator.vibrate([0, 250, 150, 250]);
+    }
+    ["touchstart","mousedown","pointerdown","click"].forEach(evt=>{
+      window.addEventListener(evt, unlockAudio, {once:true, passive:true});
+    });
+
+    // ====== TIMER ======
+    function fmt(s) {
+      const m = Math.floor(s / 60).toString().padStart(2,'0');
+      const sec = (s % 60).toString().padStart(2,'0');
+      return `${m}:${sec}`;
+    }
+    function updateDisplay() {
+      timerEl.textContent = fmt(remaining);
+      roundInfo.textContent = `Round ${Math.min(index+1, rounds.length)} / ${rounds.length}`;
+    }
+    function startRound() {
+      if (index >= rounds.length) return;
+      remaining = rounds[index];
+      updateDisplay();
+      startBtn.style.display = "none";
+      nextBtn.style.display = "none";
+      skipBtn.style.display = "inline-block";
+      pauseBtn.style.display = "inline-block";
+      paused = false;
+      pauseBtn.textContent = "Pause";
+      if (interval) clearInterval(interval);
+      interval = setInterval(() => {
+        if (!paused) {
+          remaining--;
+          updateDisplay();
+          if (remaining <= 0) {
+            clearInterval(interval); interval = null;
+            playChime();
+            pauseBtn.style.display = "none";
+            skipBtn.style.display = "none";
+            if (index < rounds.length - 1) {
+              nextBtn.style.display = "inline-block";
+            } else {
+              nextBtn.style.display = "none";
+              roundInfo.textContent = "All done!";
+              timerEl.textContent = "✔";
+            }
+          }
+        }
+      }, 1000);
+    }
+    function goToNextRound(autoStart = true) {
+      index++;
+      if (index < rounds.length) {
+        if (autoStart) startRound();
+      } else {
+        nextBtn.style.display = "none";
+        skipBtn.style.display = "none";
+        roundInfo.textContent = "All done!";
+        timerEl.textContent = "✔";
+      }
+    }
+
+    // ====== BUTTONS ======
+    startBtn.onclick = async () => { await unlockAudio(); startRound(); };
+    pauseBtn.onclick = () => { paused = !paused; pauseBtn.textContent = paused ? "Resume" : "Pause"; };
+    nextBtn.onclick = async () => { await unlockAudio(); goToNextRound(true); };
+    skipBtn.onclick = async () => { await unlockAudio(); if (interval) clearInterval(interval); interval = null; goToNextRound(true); };
+    resetBtn.onclick = () => {
+      if (interval) clearInterval(interval);
+      index = 0; remaining = 0; paused = false;
+      timerEl.textContent = "00:00";
+      roundInfo.textContent = "Round 0 / " + rounds.length;
+      startBtn.textContent = "Start";
+      startBtn.style.display = "inline-block";
+      pauseBtn.style.display = "none";
+      nextBtn.style.display = "none";
+      skipBtn.style.display = "none";
+    };
+    testSoundBtn.onclick = async () => { await unlockAudio(); playChime(); };
+
+    // ====== Settings UI ======
+    function openSettings() {
+      renderRoundsEditor();
+      settingsBackdrop.style.display = "flex";
+      settingsBackdrop.setAttribute("aria-hidden", "false");
+    }
+    function closeSettings() {
+      settingsBackdrop.style.display = "none";
+      settingsBackdrop.setAttribute("aria-hidden", "true");
+    }
+    function renderRoundsEditor() {
+      roundsEditor.innerHTML = "";
+      rounds.forEach((dur, i) => {
+        const row = document.createElement("div");
+        row.className = "round-row";
+        row.innerHTML = `
+          <span>#${i+1}</span>
+          <input type="number" inputmode="numeric" min="1" value="${dur}" aria-label="Round ${i+1} duration (seconds)">
+          <button class="row-del" aria-label="Delete round ${i+1}">❌</button>
+        `;
+        const input = row.querySelector("input");
+        const del = row.querySelector("button");
+        input.addEventListener("change", () => {
+          let v = parseInt(input.value, 10);
+          rounds[i] = isNaN(v) || v < 1 ? 1 : v;
+        });
+        del.addEventListener("click", () => {
+          rounds.splice(i, 1);
+          renderRoundsEditor();
+        });
+        roundsEditor.appendChild(row);
+      });
+      if (rounds.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "note";
+        empty.textContent = "No rounds yet — add one below.";
+        roundsEditor.appendChild(empty);
+      }
+    }
+    gearBtn.onclick = openSettings;
+    cancelSettingsBtn.onclick = closeSettings;
+    addRoundBtn.onclick = () => { rounds.push(60); renderRoundsEditor(); };
+    saveSettingsBtn.onclick = () => {
+      // sanitize
+      rounds = rounds.map(x => Math.max(1, parseInt(x || 0, 10) || 1));
+      saveRoundsToStorage(rounds);
+      // reset timer with new rounds
+      if (interval) clearInterval(interval);
+      index = 0; remaining = 0; paused = false;
+      timerEl.textContent = "00:00";
+      roundInfo.textContent = "Round 0 / " + rounds.length;
+      startBtn.textContent = "Start";
+      startBtn.style.display = "inline-block";
+      pauseBtn.style.display = "none";
+      nextBtn.style.display = "none";
+      skipBtn.style.display = "none";
+      closeSettings();
+    };
+
+    // Init paint
+    (function init(){
+      remaining = 0;
+      updateDisplay();
+      roundInfo.textContent = "Round 0 / " + rounds.length;
+    })();
+
+    // PWA
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("service-worker.js").catch(console.error);
+    }
+  </script>
+</body>
+</html>
